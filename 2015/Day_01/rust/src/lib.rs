@@ -1,6 +1,7 @@
 /// Help Santa navigate the large apartment building!
 ///
-/// `puzzle_input` is a string of parentheses, where `(` goes up one floor and `)` goes down one floor
+/// `puzzle_input` is a string of parentheses, where `(` goes up one floor and `)` goes down one
+/// floor
 ///
 /// Returns the destination floor.
 pub fn part_one(puzzle_input: &str) -> i32 {
@@ -18,7 +19,8 @@ pub fn part_one(puzzle_input: &str) -> i32 {
 
 /// Find where Santa enters the basement!
 ///
-/// `puzzle_input` is a string of parentheses, where `(` goes up one floor and `)` goes down one floor
+/// `puzzle_input` is a string of parentheses, where `(` goes up one floor and `)` goes down one
+/// floor
 ///
 /// Returns the step index where Santa first enters the basement (`floor = -1`)
 pub fn part_two(puzzle_input: &str) -> Result<usize, &str> {

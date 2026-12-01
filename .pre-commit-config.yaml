@@ -42,7 +42,7 @@ repos:
       - id: matlab-reflow-comments
         args: [--line-length=100]
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.5
+    rev: v0.17.6
     hooks:
       - id: ruff-check
   - repo: https://github.com/golangci/golangci-lint

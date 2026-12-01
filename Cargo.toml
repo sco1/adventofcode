@@ -1,7 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["*/Day_*/rust"]
+members = ["helpers-rs", "*/Day_*/rust"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+
+[workspace.dependencies]
+helpers-rs = { path = "helpers-rs" }
+thiserror = "2.0.0"

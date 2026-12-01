@@ -4,5 +4,6 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+helpers-rs.workspace = true
 itertools = "0.10.0"
 counter = "0.5.2"

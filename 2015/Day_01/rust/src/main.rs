@@ -1,10 +1,5 @@
-use std::fs;
-
 fn main() {
-    let directions =
-        fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../puzzle_input.txt"))
-            .expect("Could not open puzzle input.");
-    let directions = directions.trim();
+    let directions = helpers_rs::read_input!();
 
     println!("Part One: Floor {}", y2015_d01::part_one(&directions));
     println!(

@@ -1,11 +1,9 @@
-use normalize_line_endings::normalized;
-use std::fs;
 use std::iter::FromIterator;
 
+use normalize_line_endings::normalized;
+
 fn main() {
-    let puzzle_input =
-        fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../puzzle_input.txt"))
-            .expect("Could not open puzzle input.");
+    let puzzle_input = helpers_rs::read_input!();
 
     // Normalize newlines between OSes so I can just split on \n\n
     let normalized_inp = &String::from_iter(normalized(puzzle_input.chars()));
