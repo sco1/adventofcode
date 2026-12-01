@@ -218,3 +218,10 @@ dependencies = [
  "helpers-rs",
  "normalize-line-endings",
 ]
+
+[[package]]
+name = "y2026_d01"
+version = "0.1.0"
+dependencies = [
+ "helpers-rs",
+]

@@ -4,6 +4,8 @@ from collections import abc
 from enum import IntEnum, StrEnum, auto
 from pathlib import Path
 
+from cogapp import Cog
+
 from helpers.common import n_puzzle_days, validate_puzzle_date
 
 BASE_DIR = Path(__file__).parent.parent
@@ -145,9 +147,6 @@ def build_summary_table() -> str:
 
 def set_progress(year: int, day: int, lang: Lang, state: State) -> None:
     """Set a puzzle day's completion state, then rebuild the year's and the repo's README tables."""
-    # cogapp is a dev dependency, so only import it when needed; the `aoc` CLI imports this module
-    from cogapp import Cog
-
     validate_puzzle_date(year, day)
 
     n_days = n_puzzle_days(year)
@@ -164,4 +163,4 @@ def set_progress(year: int, day: int, lang: Lang, state: State) -> None:
 
     # Update the base README with the new status using Cog & a dummy sys.argv
     cog = Cog()
-    cog.main(["", "-r", str((BASE_DIR / "README.md").resolve())])
+    cog.main(["", "-rc", str((BASE_DIR / "README.md").resolve())])
