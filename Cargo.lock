@@ -225,3 +225,10 @@ version = "0.1.0"
 dependencies = [
  "helpers-rs",
 ]
+
+[[package]]
+name = "y2026_d02"
+version = "0.1.0"
+dependencies = [
+ "helpers-rs",
+]

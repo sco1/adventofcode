@@ -1,0 +1,7 @@
+[package]
+name = "y2026_d02"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+helpers-rs.workspace = true
