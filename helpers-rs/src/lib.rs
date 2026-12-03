@@ -12,6 +12,7 @@
 use std::{fs, path::Path};
 
 pub mod geometry;
+pub mod parsing;
 
 /// Read the calling day's puzzle input, with surrounding whitespace trimmed.
 ///

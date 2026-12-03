@@ -20,7 +20,7 @@ use thiserror::Error;
 /// let coord: Coord2D = "3,-4".parse().unwrap();
 /// assert_eq!(coord, Coord2D { x: 3, y: -4 });
 /// ```
-#[derive(Debug, PartialEq, Clone, Copy, Eq, Hash, Default)]
+#[derive(Debug, PartialEq, Clone, Copy, Eq, Hash, Default, PartialOrd, Ord)]
 pub struct Coord2D {
     /// The horizontal component.
     pub x: i32,
@@ -129,4 +129,4 @@ impl FromStr for Coord2D {
 
 #[cfg(test)]
 #[path = "geometry_tests.rs"]
-mod geometry_tests;
+mod tests;
