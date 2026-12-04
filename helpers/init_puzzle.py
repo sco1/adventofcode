@@ -39,7 +39,7 @@ def render_lang(lang: str, year: int, day: int) -> dict[Path, str]:
     return rendered
 
 
-def init_puzzle_day(year: int, day: int, langs: list[str]) -> list[Path]:
+def init_puzzle_day(year: int, day: int, langs: list[str]) -> tuple[list[Path], list[Path]]:
     """
     Create the puzzle folder for the given year & day, populated with templates for `langs`.
 
@@ -58,22 +58,23 @@ def init_puzzle_day(year: int, day: int, langs: list[str]) -> list[Path]:
         for rel_path, contents in render_lang(lang, year, day).items():
             to_write[day_dir / rel_path] = contents
 
-    conflicts = sorted(p for p in to_write if p.exists())
-    if conflicts:
-        conflict_list = "\n".join(f"  {p.relative_to(BASE_DIR).as_posix()}" for p in conflicts)
-        raise FileExistsError(f"Refusing to overwrite existing files:\n{conflict_list}")
-
     created = []
+    skipped = []
     for filename in PUZZLE_FILES:
         puzzle_file = day_dir / filename
         if not puzzle_file.exists():
             puzzle_file.parent.mkdir(parents=True, exist_ok=True)
             puzzle_file.touch()
             created.append(puzzle_file)
+        else:
+            skipped.append(puzzle_file)
 
     for path, contents in to_write.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(contents)
-        created.append(path)
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(contents)
+            created.append(path)
+        else:
+            skipped.append(path)
 
-    return created
+    return created, skipped

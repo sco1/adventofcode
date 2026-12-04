@@ -1,0 +1,11 @@
+[package]
+name = "y2026_d04"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+helpers-rs.workspace = true
+itertools.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true

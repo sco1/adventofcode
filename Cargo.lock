@@ -474,3 +474,12 @@ dependencies = [
  "itertools 0.15.0",
  "rstest",
 ]
+
+[[package]]
+name = "y2026_d04"
+version = "0.1.0"
+dependencies = [
+ "helpers-rs",
+ "itertools 0.15.0",
+ "rstest",
+]

@@ -45,7 +45,7 @@ RUNNERS: dict[str, LangRunner] = {
     "rust": LangRunner(
         marker="rust/Cargo.toml",
         run=("cargo", "run", "-q", "-p", "y${year}_d${day}"),
-        test=("cargo", "test", "-q", "-p", "y${year}_d${day}"),
+        test=("cargo", "test", "-q", "-p", "y${year}_d${day}", "--lib"),
     ),
     "go": LangRunner(
         marker="go/main.go",

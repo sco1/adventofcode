@@ -14,14 +14,11 @@ def _add_date_args(parser: argparse.ArgumentParser) -> None:
 
 
 def _init(args: argparse.Namespace, extra_args: list[str]) -> int:
-    try:
-        created = init_puzzle_day(args.year, args.day, args.lang)
-    except FileExistsError as e:
-        print(f"aoc: {e}", file=sys.stderr)
-        return 1
-
+    created, skipped = init_puzzle_day(args.year, args.day, args.lang)
+    for path in skipped:
+        print(f"Skipped existing: {path.relative_to(BASE_DIR).as_posix()}")
     for path in created:
-        print(f"Created {path.relative_to(BASE_DIR).as_posix()}")
+        print(f"Created: {path.relative_to(BASE_DIR).as_posix()}")
 
     return 0
 
