@@ -1,8 +1,8 @@
 from pathlib import Path
 
-PUZZLE_DIR = Path(__file__).parent
 
 if __name__ == "__main__":
+    PUZZLE_DIR = Path(__file__).parent
     puzzle_input_file = PUZZLE_DIR / "puzzle_input.txt"
     puzzle_input = puzzle_input_file.read_text().strip()
 
