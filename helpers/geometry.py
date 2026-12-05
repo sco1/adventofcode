@@ -12,6 +12,11 @@ import more_itertools as miter
 COORD: t.TypeAlias = tuple[int, int]
 
 
+class Coord2D(t.NamedTuple):  # noqa: D101
+    x: int
+    y: int
+
+
 class MoveDir(Enum):
     """2D Neighbor deltas, assuming the y-axis points downward."""
 
@@ -223,3 +228,55 @@ def slope(p1: COORD, p2: COORD) -> tuple[int, int]:
     """Calculate the slope of the line from `p1` to `p2` as a `(dx, dy)` tuple."""
     dx, dy = (p2[0] - p1[0]), (p2[1] - p1[1])
     return (dx, dy)
+
+
+class Compressed2D:
+    """
+    Coordinate compression of a sparse set of 2D points onto a small grid.
+
+    Each axis is compressed independently: the unique values along an axis are sorted and mapped
+    to the odd indices `1, 3, 5, ...`. The even indices represent the gaps between consecutive
+    unique values.
+
+    Indices `0` and `2n` form a one-cell border around all of the compressed points.
+    """
+
+    def __init__(self, coords: abc.Iterable[COORD]) -> None:
+        tmp = list(coords)
+        self.x_map = self.compress_axis(c[0] for c in tmp)
+        self.y_map = self.compress_axis(c[1] for c in tmp)
+
+    @property
+    def width(self) -> int:
+        """Width of the compressed grid, including the gap columns and outer border."""
+        return 2 * len(self.x_map) + 1
+
+    @property
+    def height(self) -> int:
+        """Height of the compressed grid, including the gap rows and outer border."""
+        return 2 * len(self.y_map) + 1
+
+    @property
+    def bbox(self) -> BoundingBox:
+        """Bounding box of the full compressed grid, with its origin at `(0, 0)`."""
+        return BoundingBox.from_dims(self.width, self.height)
+
+    def compress_point(self, point: COORD) -> COORD:
+        """
+        Map the provided real-space point to its compressed coordinate.
+
+        NOTE: Only coordinates present in the original input can be compressed; a `KeyError` is
+        raised for any other point.
+        """
+        p_x, p_y = point
+        return (self.x_map[p_x], self.y_map[p_y])
+
+    @staticmethod
+    def compress_axis(values: abc.Iterable[int]) -> dict[int, int]:
+        """
+        Build a mapping of each unique value to its compressed index along a single axis.
+
+        Unique values are sorted ascending and mapped to odd indices (`2 * rank + 1`), leaving the
+        even indices free to represent the gaps between them.
+        """
+        return {val: (2 * idx + 1) for idx, val in enumerate(sorted(set(values)))}
