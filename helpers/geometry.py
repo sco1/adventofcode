@@ -4,6 +4,7 @@ import itertools
 import math
 import typing as t
 from collections import abc
+from dataclasses import dataclass
 from enum import Enum
 from functools import cached_property
 
@@ -12,9 +13,60 @@ import more_itertools as miter
 COORD: t.TypeAlias = tuple[int, int]
 
 
-class Coord2D(t.NamedTuple):  # noqa: D101
+@dataclass(frozen=True, slots=True, order=True)
+class Coord2D:
+    """
+    An immutable 2D cartesian integer coordinate.
+
+    Equality is provided between `Coord2D` and any integer sequence whose items match `(x,y)`, e.g.
+    `Coord2D(1, 2) == (1, 2)` and `Coord2D(1, 2) == [1, 2]`.
+
+    NOTE: It is assumed that the origin is at the top-left and that the y-axis points downward.
+    """
+
     x: int
     y: int
+
+    def __iter__(self) -> abc.Iterator[int]:
+        yield self.x
+        yield self.y
+
+    def __getitem__(self, subscript: int) -> int:
+        return (self.x, self.y)[subscript]
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Coord2D):
+            return (self.x, self.y) == (other.x, other.y)
+        if isinstance(other, abc.Sequence) and not isinstance(other, (str, bytes)):
+            return tuple(self) == tuple(other)
+
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash((self.x, self.y))
+
+    def shift(self, dx: int = 0, dy: int = 0) -> Coord2D:
+        """Shift the coordinate by the provided `(dx, dy)` deltas."""
+        return Coord2D(x=self.x + dx, y=self.y + dy)
+
+    def rot_90(self, reverse: bool = False) -> Coord2D:
+        """
+        Rotate the coordinate 90 degrees about the origin.
+
+        If `reverse` is `True`, the coordinate is rotated CCW, otherwise it is rotated CW.
+        """
+        if reverse:
+            return Coord2D(self.y, -self.x)
+        else:
+            return Coord2D(-self.y, self.x)
+
+    @property
+    def T(self) -> Coord2D:
+        """Return the coordinate's transpose."""
+        return Coord2D(self.y, self.x)
+
+
+COORD_LIKE: t.TypeAlias = COORD | Coord2D
 
 
 class MoveDir(Enum):
@@ -29,7 +81,7 @@ class MoveDir(Enum):
     SOUTHWEST = (-1, 1)
     WEST = (-1, 0)
 
-    def shift(self, start: COORD) -> COORD:
+    def shift(self, start: COORD_LIKE) -> COORD:
         """Apply the enumerated deltas to the provided start coordinate."""
         x, y = start
         dx, dy = self.value
@@ -51,9 +103,7 @@ class MoveDir(Enum):
 DIAGONALS = {MoveDir.NORTHWEST, MoveDir.NORTHEAST, MoveDir.SOUTHEAST, MoveDir.SOUTHWEST}
 
 
-def iter_neighbors(
-    start: COORD, include_diagonal: bool = False
-) -> abc.Generator[COORD, None, None]:
+def iter_neighbors(start: COORD_LIKE, include_diagonal: bool = False) -> abc.Iterator[COORD]:
     """
     Iterate over the 2D neighbors of the provided coordinate.
 
@@ -69,7 +119,7 @@ def iter_neighbors(
         yield move.shift(start)
 
 
-def iter_diagonals(start: COORD) -> abc.Generator[COORD, None, None]:
+def iter_diagonals(start: COORD_LIKE) -> abc.Iterator[COORD]:
     """
     Iterate over the 2D diagonal neighbors of the provided coordinate.
 
@@ -115,8 +165,8 @@ def get_bounds(coords: abc.Iterable[abc.Sequence[int]], padding: int = 0) -> tup
 class BoundingBox:
     """Simple bounding box for the provided coordinates, supporting membership testing."""
 
-    def __init__(self, coords: abc.Iterable[COORD]) -> None:
-        self.x_bound, self.y_bound = get_bounds(coords)
+    def __init__(self, coords: abc.Iterable[COORD_LIKE]) -> None:
+        self.x_bound, self.y_bound = get_bounds(tuple(c) for c in coords)
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, BoundingBox):
@@ -133,11 +183,11 @@ class BoundingBox:
     def area(self) -> int:  # noqa: D102
         return len(self.x_bound) * len(self.y_bound)
 
-    def __contains__(self, query: COORD) -> bool:
+    def __contains__(self, query: COORD_LIKE) -> bool:
         x, y = query
         return x in self.x_bound and y in self.y_bound
 
-    def iter_points(self, row_major: bool = False) -> abc.Iterable[COORD]:
+    def iter_points(self, row_major: bool = False) -> abc.Iterator[COORD]:
         """
         Iterate over all coordinates contained in the bounding box.
 
@@ -151,7 +201,7 @@ class BoundingBox:
             for x, y in itertools.product(self.x_bound, self.y_bound):
                 yield (x, y)
 
-    def iter_edges(self) -> abc.Iterable[COORD]:
+    def iter_edges(self) -> abc.Iterator[COORD]:
         """Iterate over the edge coordinates of the bounding box."""
         # top/bottom
         for coord in itertools.product((self.x_bound[0], self.x_bound[-1]), self.y_bound):
@@ -161,7 +211,7 @@ class BoundingBox:
         for coord in itertools.product(self.x_bound, (self.y_bound[0], self.y_bound[-1])):
             yield coord
 
-    def render_points(self, points: set[COORD]) -> str:
+    def render_points(self, points: abc.Container[COORD_LIKE]) -> str:
         """Render a hashmap of the provided coordinates inside the bounding box."""
         rows = []
         for y in self.y_bound:
@@ -176,7 +226,7 @@ class BoundingBox:
 
         return "\n".join(rows)
 
-    def wrap_shift(self, start: COORD, dx: int, dy: int) -> COORD:
+    def wrap_shift(self, start: COORD_LIKE, dx: int, dy: int) -> COORD:
         """Bounds-aware wrapping translation of the provided start coordinate."""
         width = max(self.x_bound)
         height = max(self.y_bound)
@@ -201,7 +251,7 @@ class BoundingBox:
         return cls(((0, 0), (width - 1, 0), (width - 1, height - 1), (0, height - 1)))
 
 
-def manhattan_distance(p1: COORD, p2: COORD) -> int:
+def manhattan_distance(p1: COORD_LIKE, p2: COORD_LIKE) -> int:
     """
     Calculate the Manhattan distance between the provided pair of 2D coordinates.
 
@@ -224,7 +274,7 @@ def euclidean_distance(p1: abc.Collection[int], p2: abc.Collection[int]) -> floa
     return math.sqrt(sum(pow(p - q, 2) for p, q in zip(p1, p2)))
 
 
-def slope(p1: COORD, p2: COORD) -> tuple[int, int]:
+def slope(p1: COORD_LIKE, p2: COORD_LIKE) -> tuple[int, int]:
     """Calculate the slope of the line from `p1` to `p2` as a `(dx, dy)` tuple."""
     dx, dy = (p2[0] - p1[0]), (p2[1] - p1[1])
     return (dx, dy)
@@ -241,7 +291,7 @@ class Compressed2D:
     Indices `0` and `2n` form a one-cell border around all of the compressed points.
     """
 
-    def __init__(self, coords: abc.Iterable[COORD]) -> None:
+    def __init__(self, coords: abc.Iterable[COORD_LIKE]) -> None:
         tmp = list(coords)
         self.x_map = self.compress_axis(c[0] for c in tmp)
         self.y_map = self.compress_axis(c[1] for c in tmp)
@@ -261,7 +311,7 @@ class Compressed2D:
         """Bounding box of the full compressed grid, with its origin at `(0, 0)`."""
         return BoundingBox.from_dims(self.width, self.height)
 
-    def compress_point(self, point: COORD) -> COORD:
+    def compress_point(self, point: COORD_LIKE) -> COORD:
         """
         Map the provided real-space point to its compressed coordinate.
 
