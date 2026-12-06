@@ -28,11 +28,21 @@ def count_paths(network: nx.DiGraph, source: str = "you", dest: str = "out") -> 
     if missing:
         raise ValueError(f"Network graph missing one or more required nodes: {missing}")
 
-    n_paths = 0
-    for _ in nx.all_simple_paths(network, source, dest):
-        n_paths += 1
+    # Since we have a DAG, rather than iterating over all source->dest paths, we can use a
+    # topological sort to count the number of connections to each node; because it's a topological
+    # sort, every node is handled before anything it points to, so by the time we get to a sink, its
+    # count will be the number of paths that reach it from the graph's starting point ("you").
+    counts = dict.fromkeys(network.nodes, 0)
+    counts[source] = 1
+    for u in nx.topological_sort(network):
+        # Skip nodes that can't be reached from the source
+        if counts[u] == 0:
+            continue
 
-    return n_paths
+        for v in network.successors(u):
+            counts[v] += counts[u]
+
+    return counts[dest]
 
 
 def count_problem_paths(network: nx.DiGraph) -> int:
@@ -59,7 +69,7 @@ def count_problem_paths(network: nx.DiGraph) -> int:
     for c in chunks:
         sub = 1
         for src, dest in c:
-            sub *= len(tuple(nx.all_simple_paths(network, src, dest)))
+            sub *= count_paths(network, src, dest)
 
         n_problem += sub
 
@@ -73,4 +83,4 @@ if __name__ == "__main__":
     nw = parse_network(puzzle_input)
 
     print(f"Part One: {count_paths(nw)}")
-    print(f"Part Two: {...}")
+    print(f"Part Two: {count_problem_paths(nw)}")
