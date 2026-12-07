@@ -10,8 +10,6 @@ from functools import cached_property
 
 import more_itertools as miter
 
-COORD: t.TypeAlias = tuple[int, int]
-
 
 @dataclass(frozen=True, slots=True, order=True)
 class Coord2D:
@@ -26,6 +24,9 @@ class Coord2D:
 
     x: int
     y: int
+
+    def __str__(self) -> str:
+        return f"({self.x}, {self.y})"
 
     def __iter__(self) -> abc.Iterator[int]:
         yield self.x
@@ -66,7 +67,34 @@ class Coord2D:
         return Coord2D(self.y, self.x)
 
 
+COORD: t.TypeAlias = tuple[int, int]
 COORD_LIKE: t.TypeAlias = COORD | Coord2D
+
+
+def midpoint(a: COORD_LIKE, b: COORD_LIKE, fail_nonint: bool = True) -> Coord2D:
+    """
+    Calculate the midpoint of the provided 2D cartesian coordinates.
+
+    NOTE: This function assumes integer coordinate components & will raise if at least one of the
+    midpoint coordinate components would result in a float. You can use `fail_nonint=False` to skip
+    this check & receive the floored integer components.
+    """
+    a_x, a_y = a
+    b_x, b_y = b
+
+    dx = a_x + b_x
+    dy = a_y + b_y
+    if fail_nonint and ((dx % 2) or (dy % 2)):
+        raise ValueError("Midpoint calculation would result in a float result")
+
+    return Coord2D(x=dx // 2, y=dy // 2)
+
+
+def reflect(point: COORD_LIKE, center: COORD_LIKE) -> Coord2D:
+    """Calculate the reflection of `point` across `center` in 2D space."""
+    x, y = point
+    h, k = center
+    return Coord2D(x=(2 * h - x), y=(2 * k - y))
 
 
 class MoveDir(Enum):
