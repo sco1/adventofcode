@@ -1,0 +1,11 @@
+[package]
+name = "y2026_d05"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+helpers-rs.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true
