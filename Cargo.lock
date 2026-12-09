@@ -587,3 +587,12 @@ dependencies = [
  "rstest",
  "thiserror",
 ]
+
+[[package]]
+name = "y2026_d08"
+version = "0.1.0"
+dependencies = [
+ "helpers-rs",
+ "rstest",
+ "thiserror",
+]
