@@ -1,6 +1,6 @@
 //! Geometry primitives shared across puzzle solutions.
 
-use std::{num::ParseIntError, str::FromStr};
+use std::{fmt, num::ParseIntError, str::FromStr};
 
 use thiserror::Error;
 
@@ -125,6 +125,147 @@ impl FromStr for Coord2D {
             y: y_fromstr,
         })
     }
+}
+
+impl fmt::Display for Coord2D {
+    /// Format the coordinate as `(x, y)`.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "({}, {})", self.x, self.y)
+    }
+}
+
+impl Coord2D {
+    /// Shift the coordinate by the provided `(dx, dy)` deltas.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use helpers_rs::geometry::Coord2D;
+    ///
+    /// let coord = Coord2D { x: 1, y: 2 };
+    /// assert_eq!(coord.shift(3, -4), Coord2D { x: 4, y: -2 });
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// In debug builds, panics if either component of the result would overflow `i32`.
+    #[must_use]
+    pub fn shift(self, dx: i32, dy: i32) -> Self {
+        Self {
+            x: self.x + dx,
+            y: self.y + dy,
+        }
+    }
+
+    /// Rotate the coordinate 90 degrees clockwise about the origin.
+    ///
+    /// The rotation direction assumes x increases to the right and y increases downwards, matching
+    /// the coordinates produced by [`parsing`](crate::parsing).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use helpers_rs::geometry::Coord2D;
+    ///
+    /// // Right rotates to down
+    /// assert_eq!(Coord2D { x: 1, y: 0 }.rot_cw(), Coord2D { x: 0, y: 1 });
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// In debug builds, panics if `y` is `i32::MIN`, which has no positive counterpart.
+    #[must_use]
+    pub fn rot_cw(self) -> Self {
+        Self {
+            x: -self.y,
+            y: self.x,
+        }
+    }
+
+    /// Rotate the coordinate 90 degrees counter-clockwise about the origin.
+    ///
+    /// The rotation direction assumes x increases to the right and y increases downwards, matching
+    /// the coordinates produced by [`parsing`](crate::parsing).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use helpers_rs::geometry::Coord2D;
+    ///
+    /// // Right rotates to up
+    /// assert_eq!(Coord2D { x: 1, y: 0 }.rot_ccw(), Coord2D { x: 0, y: -1 });
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// In debug builds, panics if `x` is `i32::MIN`, which has no positive counterpart.
+    #[must_use]
+    pub fn rot_ccw(self) -> Self {
+        Self {
+            x: self.y,
+            y: -self.x,
+        }
+    }
+
+    /// Swap the coordinate's components, reflecting it across the line `y = x`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use helpers_rs::geometry::Coord2D;
+    ///
+    /// assert_eq!(Coord2D { x: 1, y: 2 }.transpose(), Coord2D { x: 2, y: 1 });
+    /// ```
+    #[must_use]
+    pub fn transpose(self) -> Self {
+        Self {
+            x: self.y,
+            y: self.x,
+        }
+    }
+
+    /// Calculate the Manhattan distance to the specified destination coordinate.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use helpers_rs::geometry::Coord2D;
+    ///
+    /// let a = Coord2D { x: 1, y: 2 };
+    /// assert_eq!(a.manhattan(Coord2D { x: -2, y: 6 }), 7);
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// In debug builds, panics if the distance, or the difference along either axis, would
+    /// overflow `i32`.
+    pub fn manhattan(self, dest: Coord2D) -> i32 {
+        (self.x - dest.x).abs() + (self.y - dest.y).abs()
+    }
+}
+
+/// Calculate the slope of the line from `a` to `b` as a `(dx, dy)` tuple.
+///
+/// The result is the shift that moves `a` onto `b`, so `a.shift(dx, dy) == b`.
+///
+/// # Examples
+///
+/// ```
+/// use helpers_rs::geometry::{Coord2D, slope};
+///
+/// let a = Coord2D { x: 1, y: 2 };
+/// let b = Coord2D { x: 4, y: -2 };
+/// assert_eq!(slope(a, b), (3, -4));
+/// ```
+///
+/// # Panics
+///
+/// In debug builds, panics if the difference along either axis would overflow `i32`.
+pub fn slope(a: Coord2D, b: Coord2D) -> (i32, i32) {
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+
+    (dx, dy)
 }
 
 #[cfg(test)]
