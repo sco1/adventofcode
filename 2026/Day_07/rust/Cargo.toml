@@ -1,0 +1,14 @@
+[package]
+name = "y2026_d07"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+helpers-rs.workspace = true
+num-rational.workspace = true
+petgraph.workspace = true
+regex.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true

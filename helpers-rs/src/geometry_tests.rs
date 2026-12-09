@@ -151,3 +151,32 @@ fn test_slope(#[case] a: Coord2D, #[case] b: Coord2D, #[case] expected: (i32, i3
     let (dx, dy) = expected;
     assert_eq!(a.shift(dx, dy), b);
 }
+
+#[rstest]
+#[case::same_point(c(1, 2), c(1, 2), c(1, 2))]
+#[case::from_origin(c(0, 0), c(4, 6), c(2, 3))]
+#[case::off_origin(c(2, -1), c(6, 5), c(4, 2))]
+#[case::negative(c(-5, -2), c(-1, -8), c(-3, -5))]
+#[case::straddles_origin(c(-3, 4), c(3, -4), c(0, 0))]
+fn test_midpoint(#[case] a: Coord2D, #[case] b: Coord2D, #[case] expected: Coord2D) {
+    assert_eq!(midpoint(a, b), Ok(expected));
+    assert_eq!(midpoint(b, a), Ok(expected));
+}
+
+#[rstest]
+#[case::odd_x(c(0, 0), c(1, 2))]
+#[case::odd_y(c(0, 0), c(2, 1))]
+#[case::odd_both(c(0, 0), c(1, 1))]
+#[case::negative_odd(c(-2, 0), c(-1, 0))]
+fn test_midpoint_non_integer(#[case] a: Coord2D, #[case] b: Coord2D) {
+    assert_eq!(midpoint(a, b), Err(NonIntegerMidpoint { a, b }));
+}
+
+#[test]
+fn test_midpoint_error_display() {
+    let err = midpoint(c(0, 0), c(1, 2)).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "midpoint of (0, 0) and (1, 2) is not on the integer grid"
+    );
+}

@@ -1,4 +1,4 @@
-<!-- {"python": [2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0], "dart": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "go": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "julia": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "lox": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "matlab": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "rust": [2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0]} -->
+<!-- {"python": [2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0], "dart": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "go": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "julia": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "lox": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "matlab": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "rust": [2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0]} -->
 # Solution Tracker
 :x: - Not complete
 :white_circle: - Partially complete
@@ -13,7 +13,7 @@
 | 4  | :white_check_mark: | :white_check_mark: |
 | 5  | :white_check_mark: | :white_check_mark: |
 | 6  | :white_check_mark: | :white_check_mark: |
-| 7  | :white_check_mark: |        :x:         |
+| 7  | :white_check_mark: | :white_check_mark: |
 | 8  | :white_check_mark: |        :x:         |
 | 9  |        :x:         |        :x:         |
 | 10 |        :x:         |        :x:         |

@@ -30,12 +30,6 @@ pub struct Coord2D {
 
 /// The error returned when a string can't be parsed as a [`Coord2D`].
 ///
-/// Each variant records the offending text, so the [`Display`](std::fmt::Display) message
-/// identifies which part of the input was rejected. An [`InvalidComponent`] error also exposes the
-/// underlying [`ParseIntError`] through [`Error::source`](std::error::Error::source).
-///
-/// [`InvalidComponent`]: CoordParseError::InvalidComponent
-///
 /// # Examples
 ///
 /// ```
@@ -266,6 +260,70 @@ pub fn slope(a: Coord2D, b: Coord2D) -> (i32, i32) {
     let dy = b.y - a.y;
 
     (dx, dy)
+}
+
+/// The error returned when the midpoint of two coordinates is not on the integer grid.
+///
+/// # Examples
+///
+/// ```
+/// use helpers_rs::geometry::{Coord2D, NonIntegerMidpoint, midpoint};
+///
+/// let a = Coord2D { x: 0, y: 0 };
+/// let b = Coord2D { x: 1, y: 2 };
+/// let err = midpoint(a, b).unwrap_err();
+/// assert_eq!(err, NonIntegerMidpoint { a, b });
+/// assert_eq!(
+///     err.to_string(),
+///     "midpoint of (0, 0) and (1, 2) is not on the integer grid"
+/// );
+/// ```
+#[derive(Debug, Error, PartialEq, Eq)]
+#[error("midpoint of {a} and {b} is not on the integer grid")]
+pub struct NonIntegerMidpoint {
+    /// The first coordinate passed to [`midpoint`].
+    pub a: Coord2D,
+    /// The second coordinate passed to [`midpoint`].
+    pub b: Coord2D,
+}
+
+/// Calculate the midpoint of the line between `a` and `b`.
+///
+/// The midpoint must lie on the integer grid, so the components of `a` and `b` must have the same
+/// parity along each axis.
+///
+/// # Examples
+///
+/// ```
+/// use helpers_rs::geometry::{Coord2D, midpoint};
+///
+/// let a = Coord2D { x: 2, y: -1 };
+/// let b = Coord2D { x: 6, y: 5 };
+/// assert_eq!(midpoint(a, b).unwrap(), Coord2D { x: 4, y: 2 });
+///
+/// // (2 + 5) / 2 is not an integer
+/// assert!(midpoint(a, Coord2D { x: 5, y: 5 }).is_err());
+/// ```
+///
+/// # Errors
+///
+/// Returns [`NonIntegerMidpoint`] if the midpoint is not on the integer grid, i.e. if the sum of
+/// the two components along either axis is odd.
+///
+/// # Panics
+///
+/// In debug builds, panics if the sum along either axis would overflow `i32`.
+pub fn midpoint(a: Coord2D, b: Coord2D) -> Result<Coord2D, NonIntegerMidpoint> {
+    let dx = a.x + b.x;
+    let dy = a.y + b.y;
+    if (dx % 2 != 0) || (dy % 2 != 0) {
+        return Err(NonIntegerMidpoint { a, b });
+    }
+
+    Ok(Coord2D {
+        x: dx / 2,
+        y: dy / 2,
+    })
 }
 
 #[cfg(test)]
