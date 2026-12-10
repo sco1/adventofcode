@@ -109,11 +109,11 @@ class MoveDir(Enum):
     SOUTHWEST = (-1, 1)
     WEST = (-1, 0)
 
-    def shift(self, start: COORD_LIKE) -> COORD:
+    def shift(self, start: COORD_LIKE) -> Coord2D:
         """Apply the enumerated deltas to the provided start coordinate."""
         x, y = start
         dx, dy = self.value
-        return (x + dx, y + dy)
+        return Coord2D(x + dx, y + dy)
 
     def rot_90(self, reverse: bool = False) -> MoveDir:
         """
@@ -136,7 +136,7 @@ class MoveDir(Enum):
 DIAGONALS = {MoveDir.NORTHWEST, MoveDir.NORTHEAST, MoveDir.SOUTHEAST, MoveDir.SOUTHWEST}
 
 
-def iter_neighbors(start: COORD_LIKE, include_diagonal: bool = False) -> abc.Iterator[COORD]:
+def iter_neighbors(start: COORD_LIKE, include_diagonal: bool = False) -> abc.Iterator[Coord2D]:
     """
     Iterate over the 2D neighbors of the provided coordinate.
 
@@ -152,7 +152,7 @@ def iter_neighbors(start: COORD_LIKE, include_diagonal: bool = False) -> abc.Ite
         yield move.shift(start)
 
 
-def iter_diagonals(start: COORD_LIKE) -> abc.Iterator[COORD]:
+def iter_diagonals(start: COORD_LIKE) -> abc.Iterator[Coord2D]:
     """
     Iterate over the 2D diagonal neighbors of the provided coordinate.
 
