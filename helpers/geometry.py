@@ -127,6 +127,11 @@ class MoveDir(Enum):
         else:
             return MoveDir((-s_y, s_x))
 
+    def flip(self) -> MoveDir:
+        """Flip the current direction."""
+        s_x, s_y = self.value
+        return MoveDir((-s_x, -s_y))
+
 
 DIAGONALS = {MoveDir.NORTHWEST, MoveDir.NORTHEAST, MoveDir.SOUTHEAST, MoveDir.SOUTHWEST}
 
