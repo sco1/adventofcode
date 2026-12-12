@@ -2,7 +2,7 @@ import operator
 
 import pytest
 
-from .aoc_2026_day11 import Instruction, Op, parse_instructions, run_instructions
+from .aoc_2026_day11 import Instruction, Op, count_inputs, parse_instructions, run_instructions
 
 PARSER_CASES = (
     ("acc = acc + -3", Instruction(kind=Op.ADD, val=-3, cond=None)),
@@ -36,3 +36,8 @@ acc = acc + -359
 def test_logistics_software() -> None:
     instructions = parse_instructions(SAMPLE_INPUT)
     assert run_instructions(instructions, 2026) == 3545
+
+
+def test_count_inputs() -> None:
+    instructions = parse_instructions(SAMPLE_INPUT)
+    assert count_inputs(instructions, 2026) == 40
