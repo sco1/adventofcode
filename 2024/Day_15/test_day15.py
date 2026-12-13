@@ -160,3 +160,49 @@ def test_gps_score(raw_doc: str, truth_gps_score: str) -> None:
     warehouse.execute_instructions()
 
     assert warehouse.calculate_gps_score() == truth_gps_score
+
+
+LARGE_MAP = """\
+##########
+#..O..O.O#
+#......O.#
+#.OO..O.O#
+#..O@..O.#
+#O#..O...#
+#O..O..O.#
+#.OO.O.OO#
+#....O...#
+##########
+"""
+
+LARGE_MAP_WIDE = """\
+####################
+##....[]....[]..[]##
+##............[]..##
+##..[][]....[]..[]##
+##....[]@.....[]..##
+##[]##....[]......##
+##[]....[]....[]..##
+##..[][]..[]..[][]##
+##........[]......##
+####################
+"""
+
+
+def test_parse_wide() -> None:
+    warehouse = parse_warehouse_map(LARGE_MAP, widen=True)
+    truth_warehouse = parse_warehouse_map(LARGE_MAP_WIDE, widen=False)
+
+    assert warehouse == truth_warehouse
+
+
+def test_widened_render() -> None:
+    warehouse = Warehouse.from_raw(LONG_EXAMPLE, widen=True)
+    assert warehouse.render() == LARGE_MAP_WIDE.strip()
+
+
+def test_execute_widened() -> None:
+    warehouse = Warehouse.from_raw(LONG_EXAMPLE, widen=True)
+    warehouse.execute_instructions()
+
+    assert warehouse.calculate_gps_score() == 9021

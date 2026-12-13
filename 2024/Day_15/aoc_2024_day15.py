@@ -1,23 +1,43 @@
 from __future__ import annotations
 
-from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from helpers.geometry import BoundingBox, COORD, MoveDir
+from helpers.geometry import BoundingBox, Coord2D, MoveDir
 from helpers.parsing import parse_map_objects
 
 
-def parse_warehouse_map(raw_map: str) -> tuple[set[COORD], set[COORD], COORD]:
+def parse_warehouse_map(
+    raw_map: str, widen: bool = False
+) -> tuple[set[Coord2D], set[Coord2D], Coord2D]:
     """
     Parse the provided warehouse map into its components.
 
     The warehouse map is assumed to be provided as a grid of characters, where `#` represents a
     wall, `O` represents a box, and `@` represents the robot worker's start location.
+
+    If `widen` is `True`, the map tiles are expanded to describe the actual warehouse layout:
+        * If the tile is `#`, the new map contains `##` instead.
+        * If the tile is `O`, the new map contains `[]` instead.
+        * If the tile is `.`, the new map contains `..` instead.
+        * If the tile is `@`, the new map contains `@.` instead.
+
+    NOTE: For the widened map, boxes are stored according to the location of their left edge only.
     """
     walls = set()
     boxes = set()
-    start_loc: COORD | None = None
+    start_loc: Coord2D | None = None
+
+    if widen:
+        translation = str.maketrans(
+            {
+                "#": "##",
+                "O": "[]",
+                ".": "..",
+                "@": "@.",
+            }
+        )
+        raw_map = raw_map.translate(translation)
 
     for loc, c in parse_map_objects(raw_map):
         match c:
@@ -27,6 +47,11 @@ def parse_warehouse_map(raw_map: str) -> tuple[set[COORD], set[COORD], COORD]:
                 boxes.add(loc)
             case "@":
                 start_loc = loc
+            # [] are only seen for widened maps; store the box as the left edge & skip the right
+            case "[":
+                boxes.add(loc)
+            case "]":
+                continue
             case _:
                 raise ValueError(f"Unexpected character encountered at {loc}: '{c}'")
 
@@ -65,12 +90,13 @@ def parse_instructions(raw_instructions: str) -> list[MoveDir]:
 
 @dataclass(slots=True)
 class Warehouse:  # noqa: D101
-    walls: set[COORD]
-    boxes: set[COORD]
-    robot_loc: COORD
+    walls: set[Coord2D]
+    boxes: set[Coord2D]
+    robot_loc: Coord2D
     instructions: list[MoveDir]
 
     _bbox: BoundingBox = field(init=False)
+    _widened: bool = False
 
     def __post_init__(self) -> None:
         # Build the warehouse's bounding box, assuming that the walls fully enclose the area
@@ -83,16 +109,64 @@ class Warehouse:  # noqa: D101
             for x in self._bbox.x_bound:
                 if (x, y) in self.walls:
                     cols.append("#")
-                elif (x, y) in self.boxes:
-                    cols.append("O")
                 elif (x, y) == self.robot_loc:
                     cols.append("@")
+                elif (x, y) in self.boxes:
+                    if not self._widened:
+                        cols.append("O")
+                    else:
+                        cols.append("[")
+                elif self._widened and (x - 1, y) in self.boxes:
+                    cols.append("]")
                 else:
                     cols.append(".")
 
             rows.append("".join(cols))
 
         return "\n".join(rows)
+
+    def _box_cells(self, left_edge: Coord2D) -> set[Coord2D]:
+        if not self._widened:
+            return {left_edge}
+
+        return {left_edge, left_edge.shift(dx=1)}
+
+    def _box_at(self, coord: Coord2D) -> Coord2D | None:
+        if coord in self.boxes:
+            return coord
+
+        if not self._widened:
+            return None
+
+        check_left = coord.shift(dx=-1)
+        if check_left in self.boxes:
+            return check_left
+
+        return None
+
+    def _pushed_boxes(self, start_box: Coord2D, move: MoveDir) -> set[Coord2D] | None:
+        """
+        Find every box moved if the robot pushes `start_box` in the provided direction.
+
+        Returns `None` if any box in the push would be blocked by a wall.
+        """
+        seen = {start_box}
+        queue = [start_box]
+        while queue:
+            box = queue.pop()
+            cells = self._box_cells(box)
+            shifted = {move.shift(cell) for cell in cells} - cells
+
+            for cell in shifted:
+                if cell in self.walls:
+                    return None
+
+                other = self._box_at(cell)
+                if (other is not None) and (other not in seen):
+                    seen.add(other)
+                    queue.append(other)
+
+        return seen
 
     def execute_instructions(self) -> None:
         """
@@ -110,43 +184,25 @@ class Warehouse:  # noqa: D101
                 all shift and the robot moves into the space vacated, otherwise if there is a wall
                 then neither the robot nor the box stack moves
         """
-        ins_queue = deque(self.instructions)
-        while ins_queue:
-            move = ins_queue.popleft()
+        for move in self.instructions:
             target = move.shift(self.robot_loc)
 
+            # See if we hit a wall
             if target in self.walls:
-                # Bonked into a wall
                 continue
-            elif target in self.boxes:
-                # Robot has encountered a box, first see what is along the path
-                boxes_can_move = [target]
-                box_target = move.shift(target)
-                while True:
-                    if box_target in self.walls:
-                        # The box(es) are against a wall and cannot move, nor can the robot
-                        boxes_can_move.clear()
-                        break
-                    elif box_target in self.boxes:
-                        # The stack of boxes grows
-                        boxes_can_move.append(box_target)
-                        box_target = move.shift(box_target)
-                    else:
-                        # A free space for the box(es) has been found
-                        break
 
-                if boxes_can_move:
-                    # If the boxes are able to move, shift all of them along the move direction and
-                    # put the robot into the vacated space
-                    while boxes_can_move:
-                        box = boxes_can_move.pop()
-                        self.boxes.remove(box)
-                        self.boxes.add(move.shift(box))
+            # See if we are trying to push a box that may or not be pushing other boxes
+            box = self._box_at(target)
+            if box is not None:
+                pushed = self._pushed_boxes(box, move)
+                if pushed is None:
+                    continue
 
-                    self.robot_loc = target
-            else:
-                # Empty space
-                self.robot_loc = target
+                self.boxes -= pushed
+                self.boxes |= {move.shift(b) for b in pushed}
+
+            #  We either had an empty space already, or pushed boxes to make an empty space
+            self.robot_loc = target
 
     def calculate_gps_score(self) -> int:
         """
@@ -172,7 +228,7 @@ class Warehouse:  # noqa: D101
         return gps_score
 
     @classmethod
-    def from_raw(cls, raw_document: str) -> Warehouse:
+    def from_raw(cls, raw_document: str, widen: bool = False) -> Warehouse:
         """
         Build a `Warehouse` instance from the provided documentation.
 
@@ -193,10 +249,10 @@ class Warehouse:  # noqa: D101
         ```
 
         See the documentation for `parse_warehouse_map` and `parse_instructions` for assumptions on
-        their respective forms.
+        their respective forms and handling of a widened warehouse.
         """
         raw_map, raw_instructions = raw_document.split("\n\n")
-        walls, boxes, start_loc = parse_warehouse_map(raw_map)
+        walls, boxes, start_loc = parse_warehouse_map(raw_map, widen=widen)
         instructions = parse_instructions(raw_instructions)
 
         return cls(
@@ -204,6 +260,7 @@ class Warehouse:  # noqa: D101
             boxes=boxes,
             robot_loc=start_loc,
             instructions=instructions,
+            _widened=widen,
         )
 
 
@@ -211,8 +268,10 @@ if __name__ == "__main__":
     puzzle_input_file = Path(__file__).parent / "puzzle_input.txt"
     puzzle_input = puzzle_input_file.read_text().strip()
 
-    warehouse = Warehouse.from_raw(puzzle_input)
+    warehouse = Warehouse.from_raw(puzzle_input, widen=False)
     warehouse.execute_instructions()
-
     print(f"Part One: {warehouse.calculate_gps_score()}")
-    print(f"Part Two: {...}")
+
+    wide_warehouse = Warehouse.from_raw(puzzle_input, widen=True)
+    wide_warehouse.execute_instructions()
+    print(f"Part Two: {wide_warehouse.calculate_gps_score()}")
