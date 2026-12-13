@@ -1,7 +1,7 @@
 import pytest
 
 from helpers.geometry import Coord2D, MoveDir
-from .aoc_2026_day09 import Mainboard, Node, NodeKind, fix_board, parse_mainboard
+from .aoc_2026_day09 import Mainboard, Node, NodeKind, fix_board, parse_mainboard, repair_board
 
 SAMPLE_INPUT = """\
 ...#..
@@ -73,7 +73,10 @@ F..JF-.F7|
 LJLJL----J
 """
 
-BOARD_PRINT_TEST_CASES = ((SMALL_PRINT, 50_104), (LARGE_PRINT, 1_853_455))
+BOARD_PRINT_TEST_CASES = (
+    (SMALL_PRINT, 50_104),
+    (LARGE_PRINT, 1_853_455),
+)
 
 
 @pytest.mark.parametrize(("raw_board", "truth_out"), BOARD_PRINT_TEST_CASES)
@@ -82,12 +85,29 @@ def test_print_time(raw_board: str, truth_out: int) -> None:
     assert mb.print_cost() == truth_out
 
 
-BOARD_FIX_CASES = ((SAMPLE_INPUT, 290_521), (LARGER_SAMPLE, 1_853_455))
+BOARD_FIX_CASES = (
+    (SAMPLE_INPUT, 290_521),
+    (LARGER_SAMPLE, 1_853_455),
+)
 
 
 @pytest.mark.parametrize(("raw_board", "truth_out"), BOARD_FIX_CASES)
 def test_board_fix(raw_board: str, truth_out: int) -> None:
     mb = Mainboard.from_raw(raw_board)
     fixed = fix_board(mb)
+
+    assert fixed.print_cost() == truth_out
+
+
+BOARD_REPAIR_CASES = (
+    (SAMPLE_INPUT, 662_985),
+    (LARGER_SAMPLE, 2_663_193),
+)
+
+
+@pytest.mark.parametrize(("raw_board", "truth_out"), BOARD_REPAIR_CASES)
+def test_board_repair(raw_board: str, truth_out: int) -> None:
+    mb = Mainboard.from_raw(raw_board)
+    fixed = repair_board(mb)
 
     assert fixed.print_cost() == truth_out
