@@ -45,6 +45,26 @@ class ChronoComp:
     _pointer: int = 0
 
     _stdout: list[int] = field(default_factory=list)
+    _initial_registers: dict[str, int] = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        # Store a snapshot so we can reset to the starting state
+        self._initial_registers = dict(self.registers)
+
+    def reset(self, a_override: int | None = None) -> None:
+        """
+        Restore the computer to its initial state.
+
+        Registers are restored to the values the computer was started with. If `a_override` is
+        specified, registers are reset to their initial state, then register `A` is set to the
+        override value.
+        """
+        self.registers = dict(self._initial_registers)
+        if a_override is not None:
+            self.registers["A"] = a_override
+
+        self._pointer = 0
+        self._stdout = []
 
     def read(self) -> int:
         """
@@ -124,7 +144,7 @@ class ChronoComp:
         """
         numerator = self.registers["A"]
         denominator = 2**combo_operand
-        self.registers[store] = int(numerator / denominator)
+        self.registers[store] = numerator // denominator
 
     def adv(self, operand: int) -> None:
         """
@@ -223,6 +243,44 @@ class ChronoComp:
         return cls(registers=registers, program=program)
 
 
+def find_magic_register(ccomp: ChronoComp) -> int:
+    """
+    Find the lowest positive initial value for register A that causes the program to copy itself.
+
+    NOTE: This method is tuned to a particular subset of program types and is not likely applicable
+    to the general case.
+    """
+    # Assumes the program loops until register A is zero, shifting it right by 3 bits (one octal
+    # digit) and outputting one value per pass. Each output depends only on the octal digits of A
+    # that haven't been shifted off yet: the final output depends on the highest digit alone, the
+    # one before it on the top two digits, etc.
+    #
+    # A is built from its highest octal digit down: each round appends one new lowest digit to
+    # every surviving candidate and keeps those whose output matches the tail of the program.
+    program = ccomp.program
+    candidates = {0}
+    for n in range(1, len(program) + 1):
+        # A candidate with n octal digits must output exactly the last n program values
+        target = list(program[-n:])  # Use a list so we can compare to stdout
+        next_candidates = set()
+        for prefix in candidates:
+            for digit in range(8):
+                # Append digit as the new lowest octal digit
+                a = (prefix << 3) | digit
+                ccomp.reset(a_override=a)
+                ccomp.run()
+
+                if ccomp._stdout == target:
+                    next_candidates.add(a)
+
+        if not next_candidates:
+            raise ValueError(f"Last {n} values of the program do not appear to be matchable")
+
+        candidates = next_candidates
+
+    return min(c for c in candidates if c > 0)
+
+
 if __name__ == "__main__":
     puzzle_input_file = Path(__file__).parent / "puzzle_input.txt"
     puzzle_input = puzzle_input_file.read_text().strip()
@@ -230,5 +288,4 @@ if __name__ == "__main__":
     ccomp = ChronoComp.from_debug(puzzle_input)
     ccomp.run()
     print(f"Part One: {ccomp.stdout}")
-
-    print(f"Part Two: {...}")
+    print(f"Part Two: {find_magic_register(ccomp)}")

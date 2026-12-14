@@ -1,6 +1,6 @@
 from textwrap import dedent
 
-from .aoc_2024_day17 import ChronoComp
+from .aoc_2024_day17 import ChronoComp, find_magic_register
 
 SAMPLE_INPUT = dedent("""\
     Register A: 729
@@ -53,3 +53,17 @@ def test_prog_e() -> None:
     ccomp.run()
 
     assert ccomp.registers["B"] == 44_354
+
+
+SAMPLE_INPUT_2 = """\
+Register A: 2024
+Register B: 0
+Register C: 0
+
+Program: 0,3,5,4,3,0
+"""
+
+
+def test_find_magic_register() -> None:
+    ccomp = ChronoComp.from_debug(SAMPLE_INPUT_2)
+    assert find_magic_register(ccomp) == 117_440
