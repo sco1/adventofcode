@@ -129,4 +129,3 @@ if __name__ == "__main__":
     locks, keys = parse_schematics(puzzle_input)
 
     print(f"Part One: {n_fits(locks, keys)}")
-    print(f"Part Two: {...}")
